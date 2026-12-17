@@ -1,0 +1,15 @@
+# secrets & local config
+.env
+.claude/
+.opencode/
+.vercel/
+
+# runtime data
+data/
+*.db
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

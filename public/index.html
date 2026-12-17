@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atoms Demo · AI 智能体应用生成器</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #161a23;
+    --panel-2: #1c212e;
+    --border: #2a3040;
+    --text: #e8eaf0;
+    --muted: #8b93a7;
+    --accent: #6c8cff;
+    --accent-2: #4c6ef5;
+    --ok: #37b26c;
+    --err: #e0564f;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 14px; line-height: 1.6;
+  }
+  header {
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; background: var(--panel);
+  }
+  header .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), #9b6cff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 13px;
+  }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 12px; }
+
+  .layout { display: grid; grid-template-columns: 420px 1fr; min-height: calc(100vh - 57px); }
+  .left { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+
+  /* ---- 输入区 ---- */
+  .input-panel { padding: 20px; border-bottom: 1px solid var(--border); }
+  .input-panel h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 10px; letter-spacing: .05em; }
+  textarea {
+    width: 100%; height: 110px; resize: vertical;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; font-family: inherit; font-size: 14px;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .examples { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .examples.hidden { display: none; }
+  .examples span { color: var(--muted); font-size: 12px; align-self: center; }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; cursor: pointer; transition: all .15s;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .actions { margin-top: 12px; display: flex; gap: 10px; }
+  button {
+    border: none; border-radius: 8px; padding: 9px 18px;
+    font-size: 14px; font-family: inherit; cursor: pointer; transition: all .15s;
+  }
+  .btn-primary { background: var(--accent-2); color: #fff; flex: 1; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+  .btn-ghost:disabled { opacity: .4; cursor: not-allowed; }
+  .hint { margin-top: 8px; font-size: 12px; color: var(--err); min-height: 18px; }
+  .scope-note {
+    margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .scope-note details summary { cursor: pointer; color: var(--muted); user-select: none; }
+  .scope-note details summary:hover { color: var(--text); }
+  .scope-note ul { margin: 6px 0 0 18px; }
+
+  /* ---- 时间线 ---- */
+  .timeline { padding: 20px; border-bottom: 1px solid var(--border); display: none; }
+  .timeline.active { display: block; }
+  .timeline h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 12px; letter-spacing: .05em; }
+  .stage { display: flex; gap: 10px; margin-bottom: 4px; }
+  .stage .rail { display: flex; flex-direction: column; align-items: center; width: 18px; }
+  .stage .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--border); border: 2px solid var(--bg); flex-shrink: 0; margin-top: 4px;
+  }
+  .stage.running .dot { background: var(--accent); animation: pulse 1.2s infinite; }
+  .stage.done .dot { background: var(--ok); }
+  .stage.error .dot { background: var(--err); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(108,140,255,.5);} 50% { box-shadow: 0 0 0 6px rgba(108,140,255,0);} }
+  .stage .line { width: 2px; flex: 1; background: var(--border); min-height: 14px; }
+  .stage:last-child .line { display: none; }
+  .stage .body { flex: 1; padding-bottom: 10px; }
+  .stage .name { font-weight: 600; font-size: 13px; }
+  .stage .status { font-size: 12px; color: var(--muted); }
+  .stage.running .status { color: var(--accent); }
+  .stage.done .status { color: var(--ok); }
+  .stage.error .status { color: var(--err); }
+  .stage .artifact {
+    margin-top: 6px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; font-size: 12.5px; color: var(--text);
+  }
+  .stage .artifact b { color: var(--accent); }
+  .stage .artifact ul { margin: 6px 0 0 18px; }
+  .stage .artifact .meta { color: var(--muted); margin-top: 4px; }
+
+  /* ---- 历史面板 ---- */
+  .history { flex: 1; overflow-y: auto; padding: 20px; }
+  .history h2 { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 12px; letter-spacing: .05em; }
+  .history-item {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s;
+  }
+  .history-item:hover { border-color: var(--accent); }
+  .history-item.active-item { border-color: var(--accent); }
+  .history-item .t { font-weight: 600; }
+  .history-item .p { color: var(--muted); font-size: 12px; margin: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-item .row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .history-item time { color: var(--muted); font-size: 11px; }
+  .history-item .ops { display: flex; gap: 6px; }
+  .history-item .ops button {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 2px 8px; font-size: 11px; border-radius: 6px;
+  }
+  .history-item .ops button:hover { color: var(--text); border-color: var(--muted); }
+  .history-item .ops button.del:hover { color: var(--err); border-color: var(--err); }
+  .empty {
+    color: var(--muted); text-align: center; padding: 40px 10px; font-size: 13px;
+    border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+
+  /* ---- 历史分页 ---- */
+  .pager {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 10px 0 0; font-size: 12px;
+  }
+  .pager .info { color: var(--muted); margin-right: 4px; }
+  .pager button {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 3px 10px; font-size: 12px; border-radius: 6px; cursor: pointer;
+  }
+  .pager button:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+  .pager button.on { color: var(--accent); border-color: var(--accent); }
+  .pager button:disabled { opacity: .4; cursor: not-allowed; }
+  .pager .dot { color: var(--muted); padding: 0 2px; }
+
+  /* ---- 右侧预览区 ---- */
+  .right { display: flex; flex-direction: column; min-width: 0; }
+  .preview-toolbar {
+    padding: 10px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; background: var(--panel); flex-wrap: wrap;
+  }
+  .preview-toolbar .title { font-weight: 600; flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-toolbar .title small { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .versions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ver-chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 2px 10px; border-radius: 999px; font-size: 11px; cursor: pointer;
+  }
+  .ver-chip.on { color: var(--accent); border-color: var(--accent); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button {
+    background: transparent; color: var(--muted); padding: 5px 12px; font-size: 12.5px; border-radius: 6px;
+  }
+  .tabs button.on { background: var(--panel-2); color: var(--text); }
+  .preview-toolbar .acts { display: flex; gap: 6px; }
+  .preview-toolbar .acts button {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  }
+  .preview-toolbar .acts button:hover { color: var(--text); }
+  .preview-body { flex: 1; position: relative; min-height: 0; }
+  iframe#previewFrame {
+    width: 100%; height: 100%; border: none; background: #fff; display: block; position: absolute; inset: 0;
+  }
+  pre#sourceView {
+    display: none; position: absolute; inset: 0; overflow: auto;
+    background: var(--panel); color: #c9d4e8; padding: 20px;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .placeholder-big {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; color: var(--muted);
+  }
+  .placeholder-big .big { font-size: 42px; opacity: .5; }
+
+  /* ---- 迭代输入 ---- */
+  .iterate-bar {
+    padding: 12px 20px; border-top: 1px solid var(--border); background: var(--panel);
+    display: none; gap: 10px;
+  }
+  .iterate-bar.active { display: flex; }
+  .iterate-bar input {
+    flex: 1; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
+    font-family: inherit; font-size: 13px;
+  }
+  .iterate-bar input:focus { outline: none; border-color: var(--accent); }
+
+  /* ---- 过程产物对话框 ---- */
+  .dialog-mask {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55);
+    z-index: 50; align-items: center; justify-content: center;
+  }
+  .dialog-mask.active { display: flex; }
+  .dialog {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: min(680px, 92vw); max-height: 82vh; display: flex; flex-direction: column;
+  }
+  .dialog .dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; justify-content: space-between; }
+  .dialog .close { cursor: pointer; color: var(--muted); }
+  .dialog .content { padding: 16px 18px; overflow-y: auto; font-size: 13px; }
+  .dialog .content h4 { color: var(--accent); margin: 12px 0 6px; font-size: 13px; }
+  .dialog .content h4:first-child { margin-top: 0; }
+  .dialog .content ul { margin-left: 18px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; }
+  .kv .k { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">A</div>
+  <div>
+    <h1>Atoms Demo</h1>
+    <div class="sub">AI 智能体流水线：分析师 → 架构师 → 开发者</div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- 左栏 -->
+  <div class="left">
+    <div class="input-panel">
+      <h2>描述你的应用需求</h2>
+      <textarea id="promptInput" maxlength="2000" placeholder="例如：做一个记账本，可以记录每日收支，并显示月度统计…&#10;&#10;适合生成：番茄钟、待办清单、记账本、计算器、单页小游戏等单机小工具"></textarea>
+      <div class="examples" id="examples">
+        <span>试试：</span>
+        <button class="chip" data-prompt="做一个番茄钟计时器：可设置 25 分钟专注时段，开始/暂停/重置，显示剩余时间">🍅 番茄钟</button>
+        <button class="chip" data-prompt="做一个待办清单：添加/勾选完成/删除待办，显示完成进度统计">✅ 待办清单</button>
+        <button class="chip" data-prompt="做一个记账本：记录每日收入与支出，按月汇总显示收支统计">💰 记账本</button>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="generateBtn">生成应用</button>
+        <button class="btn-ghost" id="retryBtn" style="display:none">重试</button>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="scope-note">
+        ⚠️ 生成的是纯前端单机小工具：数据保存在本浏览器。
+        <details>
+          <summary>不适合的需求类型</summary>
+          <ul>
+            <li>多用户/联网协作（聊天室、评论区——无后端无通道）</li>
+            <li>外部服务（天气/地图/支付/第三方登录——已禁外联）</li>
+            <li>跨设备同步（数据绑定当前浏览器，换设备不跟随）</li>
+            <li>后台定时任务（网页关闭即停止）</li>
+            <li>大数据量（localStorage 约 5–10MB 上限）</li>
+            <li>敏感数据（明文存储，勿做密码管理类应用）</li>
+          </ul>
+          <div style="margin-top:4px">功能较多时建议先生成核心，再迭代追加（v1→v2）。</div>
+        </details>
+      </div>
+    </div>
+
+    <div class="timeline" id="timeline">
+      <h2>生成过程</h2>
+      <div id="stages"></div>
+    </div>
+
+    <div class="history" id="historyPanel">
+      <h2>历史生成</h2>
+      <div id="historyList"></div>
+      <div class="pager" id="historyPager"></div>
+    </div>
+  </div>
+
+  <!-- 右栏：预览 -->
+  <div class="right">
+    <div class="preview-toolbar">
+      <div class="title" id="previewTitle">尚未生成应用<small></small></div>
+      <div class="versions" id="versions"></div>
+      <div class="tabs">
+        <button id="tabPreview" class="on">预览</button>
+        <button id="tabSource">源码</button>
+        <button id="tabProcess">过程</button>
+      </div>
+      <div class="acts">
+        <button id="openNewBtn" style="display:none">↗ 新窗口</button>
+        <button id="downloadBtn" style="display:none">⤓ 下载</button>
+      </div>
+    </div>
+    <div class="preview-body">
+      <div class="placeholder-big" id="placeholder">
+        <div class="big">✦</div>
+        <div>在左侧输入需求，智能体团队将为你生成应用</div>
+      </div>
+      <iframe id="previewFrame" style="display:none" sandbox="allow-scripts"></iframe>
+      <pre id="sourceView"></pre>
+    </div>
+    <div class="iterate-bar" id="iterateBar">
+      <input id="iterateInput" placeholder="输入修改反馈，如：增加深色模式…">
+      <button class="btn-primary" id="iterateBtn" style="flex:none">迭代新版本</button>
+    </div>
+  </div>
+</div>
+
+<!-- 过程产物对话框 -->
+<div class="dialog-mask" id="processDialog">
+  <div class="dialog">
+    <div class="dlg-head"><span>生成过程回溯</span><span class="close" id="closeProcess">✕</span></div>
+    <div class="content" id="processContent"></div>
+  </div>
+</div>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
