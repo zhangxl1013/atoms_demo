@@ -20,6 +20,23 @@ const state = {
   history: { page: 1, pageSize: 20, total: 0 },  // 历史分页状态
 };
 
+const PROMPT_MAX = 2000;
+
+/* 输入长度限制：maxlength 兜底硬截断 + 实时字数统计（接近/达到上限变色提示） */
+function bindCharCount(inputId, countId) {
+  const input = $(inputId);
+  const count = $(countId);
+  const update = () => {
+    const len = input.value.length;
+    count.textContent = `${len} / ${PROMPT_MAX}`;
+    count.classList.toggle("near", len >= PROMPT_MAX * 0.9 && len < PROMPT_MAX);
+    count.classList.toggle("full", len >= PROMPT_MAX);
+  };
+  input.addEventListener("input", update);
+  update();
+  return update;
+}
+
 /* ---------------- 时间线 ---------------- */
 
 function buildTimeline() {
@@ -350,6 +367,7 @@ function openProcessDialog() {
 $("generateBtn").addEventListener("click", () => {
   const prompt = $("promptInput").value.trim();
   if (!prompt) { showHint("需求描述不能为空"); return; }
+  if (prompt.length > PROMPT_MAX) { showHint(`需求描述过长（上限 ${PROMPT_MAX} 字）`); return; }
   generate(prompt);
 });
 
@@ -360,6 +378,7 @@ $("retryBtn").addEventListener("click", () => {
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     $("promptInput").value = chip.dataset.prompt;
+    updatePromptCount();
     $("promptInput").focus();
   });
 });
@@ -388,11 +407,14 @@ $("downloadBtn").addEventListener("click", () => {
 $("iterateBtn").addEventListener("click", () => {
   const feedback = $("iterateInput").value.trim();
   if (!feedback) { showHint("请输入修改反馈"); return; }
+  if (feedback.length > PROMPT_MAX) { showHint(`修改反馈过长（上限 ${PROMPT_MAX} 字）`); return; }
   if (!state.current) return;
   generate(feedback, state.current.uuid);
 });
 
 /* ---------------- 初始化 ---------------- */
 
+const updatePromptCount = bindCharCount("promptInput", "promptCount");
+bindCharCount("iterateInput", "iterateCount");
 buildTimeline();
 loadHistory();

@@ -50,6 +50,9 @@
     padding: 12px; font-family: inherit; font-size: 14px;
   }
   textarea:focus { outline: none; border-color: var(--accent); }
+  .char-count { margin-top: 4px; font-size: 12px; color: var(--muted); text-align: right; }
+  .char-count.near { color: #e0a84f; }
+  .char-count.full { color: var(--err); }
   .examples { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
   .examples.hidden { display: none; }
   .examples span { color: var(--muted); font-size: 12px; align-self: center; }
@@ -237,6 +240,7 @@
     <div class="input-panel">
       <h2>描述你的应用需求</h2>
       <textarea id="promptInput" maxlength="2000" placeholder="例如：做一个记账本，可以记录每日收支，并显示月度统计…&#10;&#10;适合生成：番茄钟、待办清单、记账本、计算器、单页小游戏等单机小工具"></textarea>
+      <div class="char-count" id="promptCount">0 / 2000</div>
       <div class="examples" id="examples">
         <span>试试：</span>
         <button class="chip" data-prompt="做一个番茄钟计时器：可设置 25 分钟专注时段，开始/暂停/重置，显示剩余时间">🍅 番茄钟</button>
@@ -301,7 +305,8 @@
       <pre id="sourceView"></pre>
     </div>
     <div class="iterate-bar" id="iterateBar">
-      <input id="iterateInput" placeholder="输入修改反馈，如：增加深色模式…">
+      <input id="iterateInput" maxlength="2000" placeholder="输入修改反馈，如：增加深色模式…">
+      <span class="char-count" id="iterateCount" style="margin-top:0;align-self:center">0 / 2000</span>
       <button class="btn-primary" id="iterateBtn" style="flex:none">迭代新版本</button>
     </div>
   </div>

@@ -91,7 +91,11 @@ atoms_demo/
 
 ## 在线访问
 
-（占位：后续补充公网暴露方式——隧道或部署，不影响本地功能。）
+已部署到 Vercel（Python Serverless）：
+
+- 在线地址：https://atomsdemo-alpha.vercel.app
+- 部署方式：`vercel deploy --prod`（`vercel.json` 配置 `api/index.py` 为 Python 函数，静态页由 Vercel CDN 提供；`AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` 通过 `vercel env add` 写入 Production 环境变量）
+- 服务端数据目录在 Serverless 下指向 `/tmp/atoms_data`（每实例临时存储，冷启动后历史记录不保证保留）；本地运行仍用 `data/apps.db` 持久化
 
 ## 开发过程（vibe coding 记录）
 

@@ -1,0 +1,9 @@
+.env
+.vercel
+.claude
+.opencode
+.pytest_cache
+data
+__pycache__
+*.pyc
+tests
